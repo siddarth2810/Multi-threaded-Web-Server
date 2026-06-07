@@ -1,6 +1,6 @@
 use std::{
-    sync::{Arc, mpsc, Mutex},
-    thread
+    sync::{Arc, Mutex, mpsc},
+    thread,
 };
 pub struct ThreadPool {
     workers: Vec<Worker>,
@@ -49,13 +49,14 @@ impl ThreadPool {
 impl Worker {
     //The workers are created once during pool creation, not per stream.
     pub fn new(id: usize, receiver: Arc<Mutex<mpsc::Receiver<Job>>>) -> Worker {
-        let thread = thread::spawn(move|| {
-            //recv() will block until a job is sent
-            let job = receiver.lock().unwrap().recv().unwrap();
-            println!("Worker {id} got a job; executing.");
-            job();
+        let thread = thread::spawn(move || {
+            loop {
+                //recv() will block until a job is sent
+                let job = receiver.lock().unwrap().recv().unwrap();
+                println!("Worker {id} got a job; executing.");
+                job();
+            }
         });
         Worker { id, thread }
     }
 }
-
